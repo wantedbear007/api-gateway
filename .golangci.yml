@@ -1,0 +1,32 @@
+run:
+  timeout: 5m
+  go: "1.23"
+
+linters-settings:
+  goimports:
+    local-prefixes: github.com/yourorg/api-gateway
+  revive:
+    rules:
+      - name: exported
+        severity: warning
+
+linters:
+  enable:
+    - goimports
+    - govet
+    - errcheck
+    - staticcheck
+    - unused
+    - revive
+    - bodyclose
+    - contextcheck
+    - noctx
+    - gosec
+  disable:
+    - depguard
+
+issues:
+  exclude-rules:
+    - path: _test\.go
+      linters:
+        - gosec

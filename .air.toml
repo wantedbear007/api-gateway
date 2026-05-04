@@ -1,0 +1,23 @@
+# .air.toml – live reload for local development
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/gateway ./cmd/gateway/main.go"
+  bin = "./tmp/gateway"
+  args_bin = ["--config", "configs/config.yaml"]
+  delay = 1000
+  exclude_dir = ["assets", "tmp", "vendor", "testdata", "deployments"]
+  include_ext = ["go", "yaml", "toml"]
+  exclude_regex = ["_test\\.go"]
+  kill_delay = "2s"
+  log = "build-errors.log"
+
+[log]
+  time = true
+
+[color]
+  main = "magenta"
+  watcher = "cyan"
+  build = "yellow"
+  runner = "green"

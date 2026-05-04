@@ -1,0 +1,143 @@
+server:
+  host: "0.0.0.0"
+  port: 8080
+  tls:
+    enabled: false
+    cert_file: "./certs/server.crt"
+    key_file: "./certs/server.key"
+  read_timeout: 30s
+  write_timeout: 30s
+  idle_timeout: 60s
+  max_body_size: 4194304  # 4MB
+
+redirect:
+  http_to_https: false
+  http_port: 8080
+  https_port: 8443
+
+rate_limit:
+  enabled: true
+  default_rps: 100
+  burst: 20
+  window: 1s
+  strategies:
+    - type: ip
+      rps: 100
+      burst: 20
+    - type: api_key
+      rps: 500
+      burst: 100
+    - type: user
+      rps: 200
+      burst: 50
+
+auth:
+  enabled: true
+  jwt:
+    enabled: true
+    jwks_url: "https://your-auth-provider.com/.well-known/jwks.json"
+    jwks_refresh_interval: 15m
+    issuer: "https://your-auth-provider.com"
+    audience: "api-gateway"
+  api_key:
+    enabled: true
+    header: "X-API-Key"
+
+cache:
+  enabled: true
+  default_ttl: 60s
+  max_size: 1000
+  redis:
+    enabled: false
+    addr: "localhost:6379"
+    password: ""
+    db: 0
+
+ip_block:
+  enabled: true
+  deny_list:
+    - "10.0.0.1"
+    - "192.168.1.100"
+  deny_cidrs:
+    - "203.0.113.0/24"
+  allow_list: []
+
+circuit_breaker:
+  enabled: true
+  threshold: 5
+  timeout: 10s
+  max_concurrent: 100
+
+upstreams:
+  - name: "service-a"
+    targets:
+      - url: "http://localhost:3001"
+        weight: 1
+      - url: "http://localhost:3002"
+        weight: 2
+    health_check:
+      enabled: true
+      path: "/health"
+      interval: 10s
+      timeout: 3s
+      threshold: 2
+    load_balancer: round_robin
+    retry:
+      attempts: 3
+      delay: 100ms
+      max_delay: 1s
+
+  - name: "service-b"
+    targets:
+      - url: "http://localhost:4001"
+        weight: 1
+    health_check:
+      enabled: true
+      path: "/healthz"
+      interval: 15s
+      timeout: 5s
+      threshold: 3
+    load_balancer: weighted
+    retry:
+      attempts: 2
+      delay: 200ms
+      max_delay: 2s
+
+routes:
+  - path: "/api/v1/users"
+    upstream: "service-a"
+    methods: ["GET", "POST", "PUT", "DELETE"]
+    auth_required: true
+    cache_enabled: false
+    rate_limit_override:
+      rps: 50
+      burst: 10
+
+  - path: "/api/v1/products"
+    upstream: "service-b"
+    methods: ["GET"]
+    auth_required: false
+    cache_enabled: true
+    cache_ttl: 120s
+
+  - path: "/api/v1/public/*"
+    upstream: "service-a"
+    methods: ["GET"]
+    auth_required: false
+    cache_enabled: true
+
+metrics:
+  enabled: true
+  path: "/metrics"
+  namespace: "api_gateway"
+
+logging:
+  level: "info"       # debug, info, warn, error
+  format: "json"      # json, console
+  output: "stdout"    # stdout, file
+  file_path: "./logs/gateway.log"
+
+health:
+  path_live: "/livez"
+  path_ready: "/readyz"
+  path_health: "/healthz"

@@ -1,0 +1,9 @@
+bin/
+tmp/
+coverage.out
+coverage.html
+build-errors.log
+*.local.yaml
+certs/
+logs/
+.env
